@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ساحة القرار | THE DECISION ARENA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --primary: #8b5cf6;
+            --primary-glow: #a855f7;
+            --safe-color: #22c55e;
+            --power-color: #f97316;
+            --legend-color: #ef4444;
+            --text-light: #f8fafc;
+            --card-bg: rgba(30, 41, 59, 0.85);
+            --gold: #eab308;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 16:9 Viewport Container & Safe Zone */
+        #game-container {
+            width: 100vw;
+            height: 100dvh;
+            max-width: 177.78vh; /* Force 16:9 aspect ratio max width */
+            max-height: 56.25vw;  /* Force 16:9 aspect ratio max height */
+            background: linear-gradient(135deg, #0b0f19 0%, #1e1b4b 50%, #0f172a 100%);
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2vh 3vw;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Top HUD */
+        #hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 1vh 2vw;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            z-index: 10;
+            backdrop-filter: blur(8px);
+            font-size: clamp(0.8rem, 1.2vw, 1.1rem);
+        }
+
+        .hud-team-info {
+            display: flex;
+            gap: 1.5vw;
+            align-items: center;
+        }
+
+        .stat-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.4vw;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0.4vh 0.8vw;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Main Content Area */
+        #main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 5;
+            margin: 1.5vh 0;
+            width: 100%;
+        }
+
+        /* Responsive Screen Panels */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Titles & Cards */
+        h1 {
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            font-weight: 900;
+            background: linear-gradient(to right, #a855f7, #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1vh;
+            text-shadow: 0 4px 20px rgba(168, 85, 247, 0.3);
+        }
+
+        h2 {
+            font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+            color: #cbd5e1;
+            margin-bottom: 2vh;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            border: 2px solid rgba(168, 85, 247, 0.3);
+            border-radius: 16px;
+            padding: 3vh 3vw;
+            width: 90%;
+            max-width: 900px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin-bottom: 2vh;
+        }
+
+        /* Buttons & Interactive Elements */
+        .btn {
+            background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 1.2vh 2.5vw;
+            font-size: clamp(0.9rem, 1.4vw, 1.2rem);
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5vw;
+            min-height: 48px;
+            min-width: 140px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(168, 85, 247, 0.6);
+            background: linear-gradient(135deg, #8b5cf6 0%, #5b21b6 100%);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Portals Selection */
+        .portals-container {
+            display: flex;
+            gap: 2vw;
+            width: 100%;
+            justify-content: center;
+            margin-top: 2vh;
+        }
+
+        .portal-card {
+            flex: 1;
+            max-width: 260px;
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 16px;
+            padding: 2.5vh 1.5vw;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1vh;
+        }
+
+        .portal-card.safe { border-color: var(--safe-color); box-shadow: 0 0 15px rgba(34, 197, 94, 0.2); }
+        .portal-card.power { border-color: var(--power-color); box-shadow: 0 0 15px rgba(249, 115, 22, 0.2); }
+        .portal-card.legend { border-color: var(--legend-color); box-shadow: 0 0 15px rgba(239, 68, 68, 0.2); }
+
+        .portal-card:hover {
+            transform: translateY(-8px) scale(1.03);
+        }
+
+        /* Options Grid */
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2vh;
+            width: 100%;
+            margin-top: 2vh;
+        }
+
+        .option-btn {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-light);
+            padding: 1.5vh 2vw;
+            border-radius: 10px;
+            text-align: right;
+            font-size: clamp(0.95rem, 1.3vw, 1.2rem);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-btn:hover {
+            background: rgba(51, 65, 85, 0.9);
+            border-color: var(--primary-glow);
+        }
+
+        .option-btn.selected {
+            border-color: var(--gold);
+            background: rgba(234, 179, 8, 0.15);
+        }
+
+        /* Power-Ups Bar Side Utility */
+        #side-powerups {
+            position: absolute;
+            left: 2vw;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 1vh;
+            z-index: 12;
+        }
+
+        .powerup-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--card-bg);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .powerup-btn:hover {
+            transform: scale(1.1);
+            background: var(--gold);
+            color: #000;
+        }
+
+        /* Bottom Action Zone */
+        #bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 1vh 2vw;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            z-index: 10;
+        }
+
+        .feedback-box {
+            margin-top: 2vh;
+            padding: 1.5vh 2vw;
+            border-radius: 10px;
+            font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+            width: 100%;
+            display: none;
+        }
+
+        .feedback-box.correct {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid var(--safe-color);
+            color: #4ade80;
+        }
+
+        .feedback-box.wrong {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid var(--legend-color);
+            color: #fca5a5;
+        }
+
+        /* Responsive adjustments */
+        @media (max-height: 600px) {
+            .game-card { padding: 1.5vh 2vw; }
+            .btn { min-height: 40px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <!-- TOP HUD -->
+        <div id="hud">
+            <div class="hud-team-info">
+                <strong id="hud-team-name" style="color: var(--gold)">الفريق الحالي</strong>
+                <div class="stat-badge">⚡ الطاقة: <span id="hud-energy">100</span></div>
+                <div class="stat-badge">⭐ XP: <span id="hud-xp">0</span></div>
+                <div class="stat-badge">🪙 النقود: <span id="hud-coins">5</span></div>
+                <div class="stat-badge">🛡 الدروع: <span id="hud-shields">3</span></div>
+            </div>
+            <div>
+                <span>المرحلة: <strong id="hud-stage">1 / 6</strong></span>
+            </div>
+        </div>
+
+        <!-- SIDE POWER-UPS -->
+        <div id="side-powerups">
+            <button class="powerup-btn" title="تلميح (5 عملات)" onclick="usePowerUp('hint')">🔍</button>
+            <button class="powerup-btn" title="+15 ثانية (5 عملات)" onclick="usePowerUp('time')">⏱</button>
+            <button class="powerup-btn" title="درع الحماية (8 عملات)" onclick="usePowerUp('shield')">🛡</button>
+        </div>
+
+        <!-- CENTER MAIN AREA -->
+        <div id="main-area">
+
+            <!-- 1. START SCREEN -->
+            <div id="screen-start" class="screen active">
+                <h1>ساحة القرار | THE DECISION ARENA</h1>
+                <h2>درس: الجملة الاسمية والنواسخ</h2>
+                <div class="game-card">
+                    <p style="margin-bottom: 2vh; font-size: 1.2rem;">مرحباً بكم في التحدي التفاعلي والاستراتيجي لطلاب اللغة العربية.</p>
+                    <div style="display: flex; gap: 1vw; justify-content: center; flex-wrap: wrap;">
+                        <button class="btn" onclick="showScreen('screen-setup')">ابدأ المغامرة 🚀</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. SETUP SCREEN -->
+            <div id="screen-setup" class="screen">
+                <h2>إعداد الفرق والتحدي</h2>
+                <div class="game-card" style="display: flex; flex-direction: column; gap: 1.5vh; text-align: right;">
+                    <label>اسم الفريق الأول (Team A):</label>
+                    <input type="text" id="teamA-input" value="فرسان اللغة" style="padding: 1vh; border-radius: 8px; border: 1px solid #ccc;">
+                    <label>اسم الفريق الثاني (Team B):</label>
+                    <input type="text" id="teamB-input" value="صقور النحو" style="padding: 1vh; border-radius: 8px; border: 1px solid #ccc;">
+                    <button class="btn" onclick="startGame()" style="margin-top: 2vh; align-self: center;">دخول ساحة التحدي ⚔️</button>
+                </div>
+            </div>
+
+            <!-- 3. ROUTE SELECTION (PORTALS) -->
+            <div id="screen-routes" class="screen">
+                <h2>اختر مسار التحدي قبل عرض السؤال</h2>
+                <div class="portals-container">
+                    <div class="portal-card safe" onclick="selectRoute('SAFE')">
+                        <h3 style="color: var(--safe-color)">🟢 آمن (SAFE)</h3>
+                        <p>تحدٍّ مباشر</p>
+                        <p><strong>+10 XP</strong></p>
+                        <p>لا توجد عقوبة عند الخطأ</p>
+                    </div>
+                    <div class="portal-card power" onclick="selectRoute('POWER')">
+                        <h3 style="color: var(--power-color)">🟠 قوة (POWER)</h3>
+                        <p>تحدٍّ تفكيري أعلى</p>
+                        <p><strong>+25 XP</strong></p>
+                        <p>الخطأ: -5 طاقة</p>
+                    </div>
+                    <div class="portal-card legend" onclick="selectRoute('LEGEND')">
+                        <h3 style="color: var(--legend-color)">🔴 أسطورة (LEGEND)</h3>
+                        <p>تحدٍّ للخبراء</p>
+                        <p><strong>+50 XP</strong></p>
+                        <p>كشف السؤال يكلف 10 طاقة</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. QUESTION / CHALLENGE SCREEN -->
+            <div id="screen-question" class="screen">
+                <div class="game-card">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 1.5vh; color: var(--gold);">
+                        <span id="q-type-badge">نوع التحدي</span>
+                        <span id="q-timer">⏱ الوقت: 30</span>
+                    </div>
+                    <h3 id="q-text" style="font-size: 1.3rem; margin-bottom: 2vh; text-align: right;">نص السؤال يظهر هنا...</h3>
+                    <div id="q-options" class="options-grid">
+                        <!-- الخيارات الموالدة ديناميكياً -->
+                    </div>
+                    <div id="q-feedback" class="feedback-box"></div>
+                </div>
+            </div>
+
+            <!-- 5. FINAL REPORT SCREEN -->
+            <div id="screen-report" class="screen">
+                <h1>🏆 التقرير النهائي للبطولة</h1>
+                <div class="game-card" style="max-height: 60vh; overflow-y: auto;">
+                    <div id="report-content" style="text-align: right; line-height: 1.8;">
+                        <!-- التقرير النهائي للفرق -->
+                    </div>
+                </div>
+                <button class="btn" onclick="location.reload()">إعادة اللعب 🔄</button>
+            </div>
+
+        </div>
+
+        <!-- BOTTOM ACTION ZONE -->
+        <div id="bottom-bar">
+            <button class="btn" style="background: #475569;" onclick="showScreen('screen-start')">الرئيسية 🏠</button>
+            <div id="action-buttons">
+                <button id="btn-submit" class="btn" style="display:none;" onclick="submitAnswer()">إرسال الإجابة 📩</button>
+                <button id="btn-next" class="btn" style="display:none;" onclick="nextTurn()">التالي ➔</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // ARABIC LANGUAGE QUESTION BANK - DATA
+        // ==========================================
+        const questionsBank = [
+          // 🟢 LEVEL 1: SAFE ROUTE
+          { id: 1, route: "SAFE", type: "SPOT_IT", question: "تتكون الجملة الاسمية الأساسية المجردة من النواسخ من:", options: ["فعل + فاعل", "مبتدأ مرفوع + خبر مرفوع", "حرف ناسخ + فعل ناسخ"], correctAnswer: 1, explanation: "الجملة الاسمية في أصلها تتكون من ركنين أساسيين هما المبتدأ والخبر وكلاهما مرفوع." },
+          { id: 2, route: "SAFE", type: "TRUE_FALSE", question: "عند دخول الفعل الناسخ 'كان' على 'المستشارُ مؤتمنٌ' تُصبح 'كان المستشارُ مؤتمناً'.", options: ["صح", "خطأ"], correctAnswer: 0, explanation: "صحيح، لأن كان وأخواتها ترفع المبتدأ وتجعل اسمها مرفوعاً وتنصب الخبر." },
+          { id: 3, route: "SAFE", type: "SPOT_IT", question: "الاسم المرفوع الذي نبتدئ به الجملة الاسمية يسمى:", options: ["الخبر", "المبتدأ", "الفاعل"], correctAnswer: 1, explanation: "المبتدأ هو الركن الأول الذي تبدأ به الجملة الاسمية ويكون مرفوعاً دائماً." },
+          { id: 4, route: "SAFE", type: "TRUE_FALSE", question: "الحروف الناسخة (إن وأخواتها) ترفع المبتدأ وتنصب الخبر.", options: ["صح", "خطأ"], correctAnswer: 1, explanation: "خطأ، الحروف الناسخة تنصب المبتدأ وتسميه اسمها، وترفع الخبر وتسميه خبرها." },
+          { id: 5, route: "SAFE", type: "SPOT_IT", question: "من الأفعال الناسخة التي تفيد النفي:", options: ["كان", "ليس", "صار"], correctAnswer: 1, explanation: "'ليس' من أخوات كان وتفيد نفي اتصاف المبتدأ بالخبر." },
+          { id: 6, route: "SAFE", type: "SPOT_IT", question: "من الحروف الناسخة التي تفيد التوكيد:", options: ["ليت", "إنّ", "لعلّ"], correctAnswer: 1, explanation: "'إنّ' و 'أنّ' حرفان ناسخان يفيدان التوكيد." },
+          { id: 7, route: "SAFE", type: "TRUE_FALSE", question: "علامة رفع المبتدأ والخبر المفرد هي الضمة.", options: ["صح", "خطأ"], correctAnswer: 0, explanation: "صحيح، المفرد يُرفع بالضمة وينصب بالفتحة ويجر بالكسرة." },
+          { id: 8, route: "SAFE", type: "SPOT_IT", question: "أي من الأفعال التالية يُعتبر من أخوات 'كان'؟", options: ["أصبح", "لعل", "كأن"], correctAnswer: 0, explanation: "'أصبح' من الأفعال الناسخة (أخوات كان)، بينما 'لعل' و'كأن' من الحروف الناسخة." },
+          { id: 9, route: "SAFE", type: "SPOT_IT", question: "ما حكم الخبر في جملة 'المؤمنُ صادقٌ'؟", options: ["منصوب بالفتحة", "مرفوع بالضمة", "مجرور بالكسرة"], correctAnswer: 1, explanation: "الخبر 'صادقٌ' مفرد مرفوع وعلامة رفعه الضمة الظاهرة." },
+          { id: 10, route: "SAFE", type: "TRUE_FALSE", question: "تُسمى 'كان وأخواتها' أفعالاً ناسخة لأنها تغير حكم الخبر من الرفع إلى النصب.", options: ["صح", "خطأ"], correctAnswer: 0, explanation: "صحيح، معنى النسخ هو التغيير والتبديل، وهي تغير حكم الخبر إلى النصب." },
+
+          // 🟠 LEVEL 2: POWER ROUTE
+          { id: 11, route: "POWER", type: "THE_LIAR", question: "إحدى الجمل التالية تحتوي على ضبط إعرابي خاطئ، حددها:", options: ["إنّ المستشارَ مؤتمنٌ", "أصبح المستشارُ مؤتمناً", "كان المستشارَ مؤتمنٌ"], correctAnswer: 2, explanation: "الجملة الخاطئة هي 'كان المستشارَ مؤتمنٌ' لأن كان ترفع الاسم وتنصب الخبر؛ والصواب: كان المستشارُ مؤتمناً." },
+          { id: 12, route: "POWER", type: "FIX_THE_GLITCH", question: "صوب الخطأ الإعرابي في الجملة التالية: (إنّ المستشارُ مؤتمنٌ)", options: ["إنّ المستشارَ مؤتمنٌ", "إنّ المستشارُ مؤتمناً", "إنّ المستشارَ مؤتمناً"], correctAnswer: 0, explanation: "الحروف الناسخة تنصب المبتدأ (المستشارَ) وترفع الخبر (مؤتمنٌ)." },
+          { id: 13, route: "POWER", type: "THE_LIAR", question: "حدد الجملة غير الصحيحة من بين الجمل التالية:", options: ["ظلّ الجوُّ معتدلاً", "صار الطالبُ مجتهداً", "أمست السماءُ أمطرتٌ"], correctAnswer: 2, explanation: "الجملة الخاطئة هي الثالثة؛ لأن كلمة 'أمطرت' ليست صياغة صحيحة لخبر أمسى والصواب 'مُمطِرةً'." },
+          { id: 14, route: "POWER", type: "FIX_THE_GLITCH", question: "صوب الضبط في الجملة التالية: (باتَ المسافرُ تعبانٌ)", options: ["باتَ المسافرَ تعبانٌ", "باتَ المسافرُ تعباناً", "باتَ المسافرِ تعبانٍ"], correctAnswer: 1, explanation: "'بات' فعل ناسخ يرفع المبتدأ (المسافرُ) وينصب الخبر (تعباناً)." },
+          { id: 15, route: "POWER", type: "SPOT_IT", question: "اختر الجملة المضبوطة بالشكل الصحيح بعد إدخال (لكنّ) على (العلمُ نافعٌ):", options: ["لكنّ العلمُ نافعٌ", "لكنّ العلمَ نافعٌ", "لكنّ العلمَ نافعاً"], correctAnswer: 1, explanation: "'لكنّ' من الحروف الناسخة تنصب المبتدأ وتسميه اسمها وترفع الخبر." },
+          { id: 16, route: "POWER", type: "THE_LIAR", question: "أي الجمل التالية تحتوي على حرف ناسخ استُعمل في غير معناه الصحيح؟", options: ["ليت الشبابَ يعودُ (للتمني)", "كأنّ الجنديَّ أسدٌ (للترجي)", "لعلّ الفرجَ قريبٌ (للترجي)"], correctAnswer: 1, explanation: "'كأنّ' تُستعمل للتشبيه وليس للترجي، والترجي يُستعمل له 'لعلّ'." },
+          { id: 17, route: "POWER", type: "FIX_THE_GLITCH", question: "اصطلح النحاة على تسمية (كان وأخواتها) بـ (الأفعال الناسخة). ما الخلل في جملة: 'إنّ وأخواتها أفعال ناسخة'؟", options: ["إن وأخواتها حروف ناسخة وليست أفعالاً", "إن وأخواتها لا تنسخ الجملة", "لا يوجد خلل"], correctAnswer: 0, explanation: "إن وأخواتها تعتبر 'حروفاً ناسخة'، بينما كان وأخواتها تعتبر 'أفعالاً ناسخة'." },
+          { id: 18, route: "POWER", type: "SPOT_IT", question: "عند إدخال الحرف الناسخ (لعلّ) على جملة 'النصرُ قريبٌ'، أين يقع التغيير؟", options: ["في ضبط كلمة (النصرُ) فقط لتصبح منصوبة", "في ضبط كلمة (قريبٌ) فقط لتصبح منصوبة", "في ضبط الكلمتين معاً"], correctAnswer: 0, explanation: "الحرف الناسخ ينصب المبتدأ فقط (لعلّ النصرَ)، أما الخبر فيبقى مرفوعاً (قريبٌ)." },
+          { id: 19, route: "POWER", type: "FIX_THE_GLITCH", question: "اختر الضبط الصحيح لجملة 'ليس الاختبارُ صعباً':", options: ["الاختبارُ: اسم ليس مرفوع، صعباً: خبر ليس منصوب", "الاختبارَ: اسم ليس منصوب، صعباً: خبر ليس مرفوع", "الاختبارُ: مبتدأ مرفوع، صعباً: خبر مرفوع"], correctAnswer: 0, explanation: "ليس فعل ناسخ، الاختبارُ اسمها المرفوع بالضمة، وصعباً خبرها المنصوب بالفتحة." },
+          { id: 20, route: "POWER", type: "THE_LIAR", question: "إحدى الجمل التالية ضبطها صحيح عند استخدام الحرف الناسخ 'كأنّ':", options: ["كأنّ المعلمُ أباً", "كأنّ المعلمَ أبٌ", "كأنّ المعلمُ أبٌ"], correctAnswer: 1, explanation: "'كأنّ' تنصب اسمها بالفتحة (المعلمَ) وترفع خبرها بالضمة (أبٌ)." },
+
+          // 🔴 LEVEL 3: LEGEND ROUTE
+          { id: 21, route: "LEGEND", type: "DECISION_ZONE", question: "اختر الصياغة الصحيحة لإدخال حرف ناسخ يفيد 'الترجي' على جملة (المستشار مؤتمن):", options: ["لعلّ المستشارَ مؤتمنٌ", "ليتَ المستشارَ مؤتمنٌ", "كان المستشارُ مؤتمناً"], correctAnswer: 0, explanation: "'لعلّ' حرف ناسخ ينصب المبتدأ ويرفع الخبر ويفيد الترجي لأمر يُرجى حدوثه." },
+          { id: 22, route: "LEGEND", type: "DECISION_ZONE", question: "إذا أردت نفي اتصاف الخبر بالمبتدأ في الحاضر مع بقاء الجملة اسمية، أي النواسخ تختار؟", options: ["إنّ", "ليس", "ما زال"], correctAnswer: 1, explanation: "'ليس' فعل ناسخ يفيد نفي اتصاف اسمه بخبره." },
+          { id: 23, route: "LEGEND", type: "BUILD_IT", question: "كيف تتغير جملة 'الصديقان مخلصان' عند إدخال الفعل الناسخ 'أصبح' عليها؟", options: ["أصبح الصديقان مخلصَيْن", "أصبح الصديقين مخلصان", "أصبح الصديقان مخلصان"], correctAnswer: 0, explanation: "أصبح ترفع الاسم (الصديقان: مرفوع بالألف لأنه مثنى) وتنصب الخبر (مخلصَيْن: منصوب بالياء لأنه مثنى)." },
+          { id: 24, route: "LEGEND", type: "DECISION_ZONE", question: "أردت التعبير عن الاستدراك بين جملتين: 'الامتحان طويل' و 'الأسئلة سهلة'. أي تركيبة هي الأصح؟", options: ["الامتحان طويل لعلّ الأسئلةَ سهلةٌ", "الامتحان طويل لكنّ الأسئلةَ سهلةٌ", "الامتحان طويل كأنّ الأسئلةَ سهلةٌ"], correctAnswer: 1, explanation: "'لكنّ' هي الحرف الناسخ المخصص للاستدراك ومنع الفهم الخاطئ." },
+          { id: 25, route: "LEGEND", type: "BUILD_IT", question: "ما التغير الإعرابي الصحيح لجملة 'المسلمون متضامنون' عند إدخال الحرف الناسخ 'إنّ'؟", options: ["إنّ المسلمين متضامنون", "إنّ المسلمون متضامنين", "إنّ المسلمين متضامنين"], correctAnswer: 0, explanation: "إنّ تنصب المبتدأ (المسلمين: منصوب بالياء لأنه جمع مذكر سالم) وترفع الخبر (متضامنون: مرفوع بالواو)." },
+          { id: 26, route: "LEGEND", type: "DECISION_ZONE", question: "أي من النواسخ التالية يفيد الاستمرار والديمومة؟", options: ["صار", "ما زال", "أضحى"], correctAnswer: 1, explanation: "'ما زال' من أخوات كان التي تفيد ملازمة الخبر للمبتدأ واستمراره." },
+          { id: 27, route: "LEGEND", type: "BUILD_IT", question: "قارن بين: (كان الطالبُ نشيطاً) و (إنّ الطالبَ نشيطٌ). ما الفرق الجوهري في العمل النحوي؟", options: ["كان ترفع الأول وتنصب الثاني، بينما إنّ تنصب الأول وترفع الثاني", "كلاهما ينصبان الأول ويرفعان الثاني", "كلاهما يرفعان الأول وينصبان الثاني"], correctAnswer: 0, explanation: "عمل 'إنّ وأخواتها' عكس عمل 'كان وأخواتها' تماماً في المبتدأ والخبر." },
+          { id: 28, route: "LEGEND", type: "DECISION_ZONE", question: "إذا أردت التعبير عن التحول والتغير من حال إلى حال، أي الأفعال الناسخة تستخدم؟", options: ["بات", "صار", "ليس"], correctAnswer: 1, explanation: "'صار' تُستعمل لإفادة تحول المبتدأ من حالته إلى الحالة التي يدل عليها الخبر." },
+          { id: 29, route: "LEGEND", type: "FINAL_BOSS", question: "لدينا الجملة التالية: 'العاملون مخلصون'. عند إدخال 'ظلّ' ثم إدخال 'لعلّ' على الجملة بالترتيب، الترتيب الصحيح هو:", options: ["ظلّ العاملون مخلصين / لعلّ العاملين مخلصون", "ظلّ العاملين مخلصون / لعلّ العاملون مخلصين", "ظلّ العاملون مخلصون / لعلّ العاملين مخلصين"], correctAnswer: 0, explanation: "ظل ترفع وتنصب (ظل العاملون مخلصين)، بينما لعل تنصب وترفع (لعل العاملين مخلصون)." },
+          { id: 30, route: "LEGEND", type: "FINAL_BOSS", question: "حدد الحرف الناسخ الذي يفيد التمني لأمر مستحيل أو بعيد الحصول مع جملته المضبوطة:", options: ["ليتَ الشبابَ يعودُ يوماً", "لعلّ الشبابُ يعودُ يوماً", "كأنّ الشبابَ عائدٌ يوماً"], correctAnswer: 0, explanation: "'ليت' تفيد التمني للأمور المستحيلة أو الصعبة، وتنصب اسمها (الشبابَ)." }
+        ];
+
+        // GAME STATE OBJECT
+        let gameState = {
+            currentTeamIndex: 0,
+            teams: [
+                { name: "الفريق A", xp: 0, energy: 100, coins: 5, shields: 3, correct: 0, wrong: 0 },
+                { name: "الفريق B", xp: 0, energy: 100, coins: 5, shields: 3, correct: 0, wrong: 0 }
+            ],
+            currentStage: 1,
+            maxStages: 6,
+            selectedRoute: null,
+            currentQuestion: null,
+            selectedOption: null,
+            timer: 30,
+            timerInterval: null
+        };
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function updateHUD() {
+            const team = gameState.teams[gameState.currentTeamIndex];
+            document.getElementById('hud-team-name').innerText = team.name;
+            document.getElementById('hud-energy').innerText = team.energy;
+            document.getElementById('hud-xp').innerText = team.xp;
+            document.getElementById('hud-coins').innerText = team.coins;
+            document.getElementById('hud-shields').innerText = team.shields;
+            document.getElementById('hud-stage').innerText = `${gameState.currentStage} / ${gameState.maxStages}`;
+        }
+
+        function startGame() {
+            gameState.teams[0].name = document.getElementById('teamA-input').value || "الفريق A";
+            gameState.teams[1].name = document.getElementById('teamB-input').value || "الفريق B";
+            updateHUD();
+            showScreen('screen-routes');
+        }
+
+        function selectRoute(route) {
+            gameState.selectedRoute = route;
+            const currentTeam = gameState.teams[gameState.currentTeamIndex];
+
+            if (route === 'LEGEND') {
+                if (currentTeam.energy < 10) {
+                    alert("لا تملك طاقة كافية لاختيار مسار الأسطورة (-10 طاقة required)!");
+                    return;
+                }
+                currentTeam.energy -= 10;
+            }
+
+            // Pick question based on route
+            const filteredQuestions = questionsBank.filter(q => q.route === route);
+            gameState.currentQuestion = filteredQuestions[Math.floor(Math.random() * filteredQuestions.length)];
+
+            renderQuestion();
+            showScreen('screen-question');
+            updateHUD();
+        }
+
+        function renderQuestion() {
+            const q = gameState.currentQuestion;
+            document.getElementById('q-type-badge').innerText = `تحدي: ${q.type} [مسار ${q.route}]`;
+            document.getElementById('q-text').innerText = q.question;
+            
+            const optionsContainer = document.getElementById('q-options');
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => selectOption(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('q-feedback').style.display = 'none';
+            document.getElementById('btn-submit').style.display = 'inline-flex';
+            document.getElementById('btn-next').style.display = 'none';
+            
+            startTimer();
+        }
+
+        function selectOption(idx, elem) {
+            document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            elem.classList.add('selected');
+            gameState.selectedOption = idx;
+        }
+
+        function startTimer() {
+            clearInterval(gameState.timerInterval);
+            gameState.timer = 30;
+            document.getElementById('q-timer').innerText = `⏱ الوقت: ${gameState.timer}`;
+            gameState.timerInterval = setInterval(() => {
+                gameState.timer--;
+                document.getElementById('q-timer').innerText = `⏱ الوقت: ${gameState.timer}`;
+                if (gameState.timer <= 0) {
+                    clearInterval(gameState.timerInterval);
+                    submitAnswer();
+                }
+            }, 1000);
+        }
+
+        function submitAnswer() {
+            clearInterval(gameState.timerInterval);
+            document.getElementById('btn-submit').style.display = 'none';
+            
+            const q = gameState.currentQuestion;
+            const team = gameState.teams[gameState.currentTeamIndex];
+            const feedback = document.getElementById('q-feedback');
+            feedback.style.display = 'block';
+
+            if (gameState.selectedOption === q.correctAnswer) {
+                feedback.className = "feedback-box correct";
+                let gainXP = q.route === 'SAFE' ? 10 : (q.route === 'POWER' ? 25 : 50);
+                team.xp += gainXP;
+                team.coins += 2;
+                team.correct++;
+                feedback.innerHTML = `<strong>إجابة صحيحة! أحسنت 🌟 (+${gainXP} XP)</strong><br>${q.explanation}`;
+            } else {
+                feedback.className = "feedback-box wrong";
+                if (q.route === 'POWER') team.energy = Math.max(0, team.energy - 5);
+                team.wrong++;
+                feedback.innerHTML = `<strong>إجابة خاطئة! ❌</strong><br>السبب: ${q.explanation}`;
+            }
+
+            updateHUD();
+            document.getElementById('btn-next').style.display = 'inline-flex';
+        }
+
+        function nextTurn() {
+            // Switch team turn
+            gameState.currentTeamIndex = gameState.currentTeamIndex === 0 ? 1 : 0;
+            
+            if (gameState.currentTeamIndex === 0) {
+                gameState.currentStage++;
+            }
+
+            if (gameState.currentStage > gameState.maxStages) {
+                showFinalReport();
+            } else {
+                updateHUD();
+                showScreen('screen-routes');
+            }
+        }
+
+        function usePowerUp(type) {
+            const team = gameState.teams[gameState.currentTeamIndex];
+            if (type === 'hint') {
+                if (team.coins >= 5) {
+                    team.coins -= 5;
+                    alert(`تلميح: الإجابة الصحيحة تتعلق بـ: ${gameState.currentQuestion.explanation.substring(0, 30)}...`);
+                } else alert("لا تملك عملات كافية!");
+            } else if (type === 'time') {
+                if (team.coins >= 5) {
+                    team.coins -= 5;
+                    gameState.timer += 15;
+                } else alert("لا تملك عملات كافية!");
+            } else if (type === 'shield') {
+                if (team.coins >= 8) {
+                    team.coins -= 8;
+                    team.shields++;
+                } else alert("لا تملك عملات كافية!");
+            }
+            updateHUD();
+        }
+
+        function showFinalReport() {
+            showScreen('screen-report');
+            const tA = gameState.teams[0];
+            const tB = gameState.teams[1];
+
+            const winner = tA.xp > tB.xp ? tA.name : (tB.xp > tA.xp ? tB.name : "تعادل متكافئ!");
+
+            document.getElementById('report-content').innerHTML = `
+                <h3>🏆 الفائز بالبطولة: <span style="color:var(--gold);">${winner}</span></h3>
+                <hr style="margin: 1.5vh 0; border-color: rgba(255,255,255,0.1);">
+                <div style="display:flex; justify-shadow:space-around; gap: 2vw;">
+                    <div style="flex:1;">
+                        <h4>${tA.name}</h4>
+                        <p>إجمالي XP: <strong>${tA.xp}</strong></p>
+                        <p>الإجابات الصحيحة: ${tA.correct}</p>
+                        <p>الطاقة المتبقية: ${tA.energy}</p>
+                    </div>
+                    <div style="flex:1;">
+                        <h4>${tB.name}</h4>
+                        <p>إجمالي XP: <strong>${tB.xp}</strong></p>
+                        <p>الإجابات الصحيحة: ${tB.correct}</p>
+                        <p>الطاقة المتبقية: ${tB.energy}</p>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
